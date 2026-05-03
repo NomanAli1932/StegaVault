@@ -9,8 +9,8 @@ import { ThemeProvider } from "@/components/theme-provider";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "StegoSecure - Image Steganography",
-  description: "Hide your secrets in images securely",
+  title: "StegoNest",
+  description: "Hide your secrets messages in images securely",
   icons: { icon: "/favicon.ico" },
 };
 

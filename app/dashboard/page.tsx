@@ -62,7 +62,7 @@ export default function Dashboard() {
           </div>
           <h1 className="text-lg sm:text-xl md:text-2xl font-bold 
           text-gray-900 dark:text-white tracking-tight">
-            StegoSecure
+            StegoNest
           </h1>
         </div>
 

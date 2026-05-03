@@ -15,7 +15,7 @@ export default function Home() {
 
         {/* Heading */}
         <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-          StegaVault
+          StegoNest
         </h1>
 
         {/* Subtitle */}
