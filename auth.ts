@@ -5,7 +5,7 @@ import connectDB from "@/lib/db";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
 
-const handler = NextAuth({
+export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     CredentialsProvider({
       name: "Credentials",
@@ -61,5 +61,3 @@ const handler = NextAuth({
     },
   },
 });
-
-export { handler as GET, handler as POST };
