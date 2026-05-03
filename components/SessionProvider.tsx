@@ -1,12 +1,13 @@
 // components/SessionProvider.tsx
 "use client";
 
-import { SessionProvider as NextAuthSessionProvider } from "next-auth/react";
+import { SessionProvider as NextAuthProvider } from "next-auth/react";
+import { ReactNode } from "react";
 
-export default function SessionProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <NextAuthSessionProvider>{children}</NextAuthSessionProvider>;
+export default function SessionProvider({ children }: { children: ReactNode }) {
+  return (
+    <NextAuthProvider>
+      {children}
+    </NextAuthProvider>
+  );
 }
