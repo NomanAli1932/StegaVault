@@ -1,16 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowLeft, Upload, Eye } from "lucide-react";
 import CryptoJS from "crypto-js";
-import ThemeToggle from "../../components/theme-toggle"; // ✅ add
+import ThemeToggle from "../../components/theme-toggle";
 
 export default function Decode() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const router = useRouter();
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.push("/auth/signin");
+    }
+  }, [status, router]);
 
   const [image, setImage] = useState<File | null>(null);
   const [inputKey, setInputKey] = useState("");
@@ -39,6 +45,7 @@ export default function Decode() {
         img.onload = async () => {
           try {
             const canvas = document.createElement("canvas");
+
             canvas.width = img.width;
             canvas.height = img.height;
 
@@ -58,16 +65,20 @@ export default function Decode() {
             const data = imageData.data;
 
             let binaryString = "";
+
             for (let i = 0; i < data.length; i += 4) {
               binaryString += (data[i] & 1).toString();
             }
 
             let extractedText = "";
+
             for (let i = 0; i < binaryString.length; i += 8) {
               const byte = binaryString.slice(i, i + 8);
+
               if (byte.length < 8) break;
 
               const charCode = parseInt(byte, 2);
+
               if (charCode === 0) break;
 
               extractedText += String.fromCharCode(charCode);
@@ -81,6 +92,7 @@ export default function Decode() {
 
             const [encryptedData, keyPart] =
               extractedText.split("|KEY:");
+
             const extractedKey = keyPart.trim();
 
             if (extractedKey !== inputKey) {
@@ -102,7 +114,9 @@ export default function Decode() {
 
             await fetch("/api/history", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: {
+                "Content-Type": "application/json",
+              },
               body: JSON.stringify({
                 type: "decode",
                 originalMessage,
@@ -129,17 +143,30 @@ export default function Decode() {
     }
   };
 
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        Loading...
+      </div>
+    );
+  }
+
+  if (!session) {
+    return null;
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br 
+    <div
+      className="min-h-screen bg-gradient-to-br 
     from-gray-100 via-white to-gray-200 
-    dark:from-gray-900 dark:via-gray-950 dark:to-black pb-12">
-
+    dark:from-gray-900 dark:via-gray-950 dark:to-black pb-12"
+    >
       {/* Navbar */}
-      <nav className="bg-white/80 dark:bg-gray-900/80 backdrop-blur border-b 
-      border-gray-200 dark:border-gray-800 px-4 sm:px-6 md:px-10 py-4 shadow-sm">
-
+      <nav
+        className="bg-white/80 dark:bg-gray-900/80 backdrop-blur border-b 
+      border-gray-200 dark:border-gray-800 px-4 sm:px-6 md:px-10 py-4 shadow-sm"
+      >
         <div className="flex items-center justify-between">
-
           {/* Left */}
           <div className="flex items-center gap-3">
             <button
@@ -151,39 +178,43 @@ export default function Decode() {
 
             <div className="flex items-center gap-2">
               <Eye className="text-emerald-600 sm:mr-2" size={22} />
-              <h1 className="text-lg sm:text-xl md:text-2xl font-bold 
-              text-gray-900 dark:text-white">
+
+              <h1
+                className="text-lg sm:text-xl md:text-2xl font-bold 
+              text-gray-900 dark:text-white"
+              >
                 Decode Secret Message
               </h1>
             </div>
           </div>
 
-          {/* Theme Toggle */}
           <ThemeToggle />
         </div>
       </nav>
 
       {/* Main */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-
-        <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur 
+        <div
+          className="bg-white/80 dark:bg-gray-900/80 backdrop-blur 
         rounded-3xl shadow-md border border-gray-200 dark:border-gray-800 
-        p-6 sm:p-10">
-
+        p-6 sm:p-10"
+        >
           <div className="grid grid-cols-1 gap-8">
-
             {/* Upload */}
             <div>
-              <label className="block text-base sm:text-lg font-semibold 
-              text-gray-900 dark:text-white mb-4">
+              <label
+                className="block text-base sm:text-lg font-semibold 
+              text-gray-900 dark:text-white mb-4"
+              >
                 Upload Encoded Image
               </label>
 
-              <div className="border-2 border-dashed 
+              <div
+                className="border-2 border-dashed 
               border-gray-300 dark:border-gray-700 
               rounded-3xl p-6 sm:p-10 text-center 
-              bg-white/70 dark:bg-gray-950/40 hover:border-emerald-400 transition">
-
+              bg-white/70 dark:bg-gray-950/40 hover:border-emerald-400 transition"
+              >
                 <input
                   type="file"
                   accept="image/*"
@@ -192,9 +223,19 @@ export default function Decode() {
                   id="decode-upload"
                 />
 
-                <label htmlFor="decode-upload" className="cursor-pointer block">
-                  <Upload size={50} className="mx-auto mb-4 text-gray-500 dark:text-gray-400" />
-                  <p className="font-medium text-gray-900 dark:text-white text-sm sm:text-lg break-words">
+                <label
+                  htmlFor="decode-upload"
+                  className="cursor-pointer block"
+                >
+                  <Upload
+                    size={50}
+                    className="mx-auto mb-4 text-gray-500 dark:text-gray-400"
+                  />
+
+                  <p
+                    className="font-medium text-gray-900 dark:text-white 
+                    text-sm sm:text-lg break-words"
+                  >
                     {image ? image.name : "Choose encoded PNG image"}
                   </p>
                 </label>
@@ -203,12 +244,17 @@ export default function Decode() {
 
             {/* Key */}
             <div>
-              <label className="block text-base sm:text-lg font-semibold 
-              text-gray-900 dark:text-white mb-3">
+              <label
+                className="block text-base sm:text-lg font-semibold 
+              text-gray-900 dark:text-white mb-3"
+              >
                 Enter Encryption Key
               </label>
-              <label className="block text-base sm:text-lg font-semibold 
-                text-red-500 dark:text-red-500 mb-3" >
+
+              <label
+                className="block text-base sm:text-lg font-semibold 
+                text-red-500 dark:text-red-500 mb-3"
+              >
                 paste key used for encrypt the msg in pick
               </label>
 
@@ -238,26 +284,28 @@ export default function Decode() {
 
             {/* Result */}
             {decodedMessage && (
-              <div className="mt-6 sm:mt-10 p-6 sm:p-8 
+              <div
+                className="mt-6 sm:mt-10 p-6 sm:p-8 
               bg-white dark:bg-gray-900 
-              rounded-2xl border border-emerald-200 dark:border-emerald-900 shadow-sm">
-
-                <h3 className="font-semibold text-lg sm:text-xl mb-4 flex items-center gap-2 
-                text-gray-900 dark:text-white">
+              rounded-2xl border border-emerald-200 dark:border-emerald-900 shadow-sm"
+              >
+                <h3
+                  className="font-semibold text-lg sm:text-xl mb-4 flex items-center gap-2 
+                text-gray-900 dark:text-white"
+                >
                   <Eye className="text-emerald-600" />
                   Decoded Secret Message
                 </h3>
 
-                <div className="bg-gray-50 dark:bg-gray-950 p-4 sm:p-6 rounded-xl 
-                border text-gray-900 dark:text-gray-200 text-base sm:text-lg leading-relaxed break-words">
+                <div
+                  className="bg-gray-50 dark:bg-gray-950 p-4 sm:p-6 rounded-xl 
+                border text-gray-900 dark:text-gray-200 text-base sm:text-lg leading-relaxed break-words"
+                >
                   {decodedMessage}
                 </div>
-
               </div>
             )}
-
           </div>
-
         </div>
       </div>
     </div>

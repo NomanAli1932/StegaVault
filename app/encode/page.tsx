@@ -1,16 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowLeft, Upload, Download, Lock } from "lucide-react";
 import CryptoJS from "crypto-js";
-import ThemeToggle from "../../components/theme-toggle"; // ✅ add
+import ThemeToggle from "../../components/theme-toggle";
 
 export default function Encode() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const router = useRouter();
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.push("/auth/signin");
+    }
+  }, [status, router]);
 
   const [image, setImage] = useState<File | null>(null);
   const [message, setMessage] = useState("");
@@ -44,39 +50,63 @@ export default function Encode() {
       const dataToHide = encrypted + "|KEY:" + key;
 
       const reader = new FileReader();
+
       reader.onload = (e) => {
         const img = new Image();
 
         img.onload = () => {
           const canvas = document.createElement("canvas");
+
           canvas.width = img.width;
           canvas.height = img.height;
 
-          const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+          const ctx = canvas.getContext("2d", {
+            willReadFrequently: true,
+          })!;
+
           ctx.drawImage(img, 0, 0);
 
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const imageData = ctx.getImageData(
+            0,
+            0,
+            canvas.width,
+            canvas.height
+          );
+
           const data = imageData.data;
 
           let binaryMsg = "";
+
           for (let i = 0; i < dataToHide.length; i++) {
-            binaryMsg += dataToHide.charCodeAt(i).toString(2).padStart(8, "0");
+            binaryMsg += dataToHide
+              .charCodeAt(i)
+              .toString(2)
+              .padStart(8, "0");
           }
+
           binaryMsg += "00000000";
 
           let index = 0;
-          for (let i = 0; i < data.length && index < binaryMsg.length; i += 4) {
+
+          for (
+            let i = 0;
+            i < data.length && index < binaryMsg.length;
+            i += 4
+          ) {
             data[i] = (data[i] & ~1) | parseInt(binaryMsg[index++]);
           }
 
           ctx.putImageData(imageData, 0, 0);
 
           const encodedUrl = canvas.toDataURL("image/png");
+
           setEncodedImageUrl(encodedUrl);
 
           fetch("/api/history", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+            },
             body: JSON.stringify({
               type: "encode",
               originalMessage: message,
@@ -102,21 +132,38 @@ export default function Encode() {
 
   const downloadEncodedImage = () => {
     if (!encodedImageUrl) return;
+
     const a = document.createElement("a");
+
     a.href = encodedImageUrl;
     a.download = `stegosecure-${Date.now()}.png`;
+
     a.click();
   };
 
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        Loading...
+      </div>
+    );
+  }
+
+  if (!session) {
+    return null;
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-100 via-white to-gray-200 
-    dark:from-gray-900 dark:via-gray-950 dark:to-black pb-12">
-
+    <div
+      className="min-h-screen bg-gradient-to-br from-gray-100 via-white to-gray-200 
+    dark:from-gray-900 dark:via-gray-950 dark:to-black pb-12"
+    >
       {/* Navbar */}
-      <nav className="bg-white/80 dark:bg-gray-900/80 backdrop-blur border-b 
+      <nav
+        className="bg-white/80 dark:bg-gray-900/80 backdrop-blur border-b 
       border-gray-200 dark:border-gray-800 px-4 sm:px-6 md:px-10 py-4 
-      flex items-center justify-between shadow-sm">
-
+      flex items-center justify-between shadow-sm"
+      >
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.push("/dashboard")}
@@ -125,35 +172,36 @@ export default function Encode() {
             <ArrowLeft size={24} />
           </button>
 
-          <h1 className="text-lg sm:text-xl md:text-2xl font-bold 
-          text-gray-900 dark:text-white flex items-center gap-3">
+          <h1
+            className="text-lg sm:text-xl md:text-2xl font-bold 
+          text-gray-900 dark:text-white flex items-center gap-3"
+          >
             <Lock className="text-blue-600" /> Encode Secret Message
           </h1>
         </div>
 
-        {/* Theme Toggle */}
         <ThemeToggle />
       </nav>
 
       {/* Main */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-10">
-
           {/* LEFT */}
           <div className="space-y-8">
-
             {/* Upload */}
             <div>
-              <label className="block text-base sm:text-lg font-semibold 
-              text-gray-900 dark:text-white mb-3">
+              <label
+                className="block text-base sm:text-lg font-semibold 
+              text-gray-900 dark:text-white mb-3"
+              >
                 1. Upload Cover Image
               </label>
 
-              <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 
+              <div
+                className="border-2 border-dashed border-gray-300 dark:border-gray-700 
               rounded-3xl p-6 sm:p-10 text-center 
-              bg-white/70 dark:bg-gray-900/50 hover:border-blue-400 transition">
-
+              bg-white/70 dark:bg-gray-900/50 hover:border-blue-400 transition"
+              >
                 <input
                   type="file"
                   accept="image/*"
@@ -163,8 +211,15 @@ export default function Encode() {
                 />
 
                 <label htmlFor="img" className="cursor-pointer block">
-                  <Upload size={50} className="mx-auto mb-4 text-gray-500 dark:text-gray-400" />
-                  <p className="font-medium text-gray-900 dark:text-white text-sm sm:text-lg break-words">
+                  <Upload
+                    size={50}
+                    className="mx-auto mb-4 text-gray-500 dark:text-gray-400"
+                  />
+
+                  <p
+                    className="font-medium text-gray-900 dark:text-white 
+                    text-sm sm:text-lg break-words"
+                  >
                     {image ? image.name : "Choose PNG or JPG image"}
                   </p>
                 </label>
@@ -173,8 +228,10 @@ export default function Encode() {
 
             {/* Message */}
             <div>
-              <label className="block text-base sm:text-lg font-semibold 
-              text-gray-900 dark:text-white mb-3">
+              <label
+                className="block text-base sm:text-lg font-semibold 
+              text-gray-900 dark:text-white mb-3"
+              >
                 2. Secret Message
               </label>
 
@@ -193,17 +250,21 @@ export default function Encode() {
 
             {/* Key */}
             <div>
-              <label className="block text-base sm:text-lg font-semibold 
-              text-gray-900 dark:text-white mb-3">
+              <label
+                className="block text-base sm:text-lg font-semibold 
+              text-gray-900 dark:text-white mb-3"
+              >
                 3. Encryption Key
-              </label >
-              <label className="block text-base sm:text-lg font-semibold 
-              text-red-500 dark:text-red-500 mb-3" >
+              </label>
+
+              <label
+                className="block text-base sm:text-lg font-semibold 
+              text-red-500 dark:text-red-500 mb-3"
+              >
                 Save generated key in secure place for later msg decryption
               </label>
 
               <div className="flex flex-col sm:flex-row gap-3">
-
                 <input
                   type="text"
                   value={encryptionKey}
@@ -239,10 +300,11 @@ export default function Encode() {
           </div>
 
           {/* RIGHT */}
-          <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur 
+          <div
+            className="bg-white/80 dark:bg-gray-900/80 backdrop-blur 
           rounded-3xl shadow-md p-6 sm:p-8 flex flex-col items-center justify-center 
-          min-h-[400px] sm:min-h-[500px] border border-gray-200 dark:border-gray-800">
-
+          min-h-[400px] sm:min-h-[500px] border border-gray-200 dark:border-gray-800"
+          >
             {encodedImageUrl ? (
               <>
                 <img
@@ -256,20 +318,20 @@ export default function Encode() {
                 >
                   <Download /> Download Image
                 </button>
+
                 {encryptionKey && (
                   <div className="mt-6 w-full">
-                    
                     <p className="text-sm text-red-500 dark:text-red-500 mb-2 text-center">
                       <strong>Encryption Key (Save this safely)</strong>
                     </p>
 
-                    <div className="flex items-center gap-2 p-3 sm:p-4 
+                    <div
+                      className="flex items-center gap-2 p-3 sm:p-4 
                       bg-white dark:bg-gray-900 
                       text-gray-900 dark:text-gray-100 
                       border border-gray-300 dark:border-gray-700 
-                      rounded-2xl shadow-inner break-all
-                    ">
-                      
+                      rounded-2xl shadow-inner break-all"
+                    >
                       <span className="flex-1 text-xs sm:text-sm break-all">
                         {encryptionKey}
                       </span>
@@ -296,9 +358,7 @@ export default function Encode() {
                 <p>Encoded image will appear here</p>
               </div>
             )}
-
           </div>
-
         </div>
       </div>
     </div>

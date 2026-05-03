@@ -5,7 +5,7 @@ import connectDB from "@/lib/db";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
 
-const handler = NextAuth({
+export const { handlers, auth } = NextAuth({
   providers: [
     CredentialsProvider({
       name: "Credentials",
@@ -13,6 +13,7 @@ const handler = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
+
       async authorize(credentials) {
         try {
           if (!credentials?.email || !credentials?.password) {
@@ -25,14 +26,18 @@ const handler = NextAuth({
             email: (credentials.email as string).toLowerCase(),
           });
 
-          if (!user) throw new Error("No account found");
+          if (!user) {
+            throw new Error("No account found");
+          }
 
           const isValid = await bcrypt.compare(
             credentials.password as string,
             user.password
           );
 
-          if (!isValid) throw new Error("Invalid password");
+          if (!isValid) {
+            throw new Error("Invalid password");
+          }
 
           return {
             id: user._id.toString(),
@@ -46,23 +51,30 @@ const handler = NextAuth({
       },
     }),
   ],
+
   pages: {
     signIn: "/auth/signin",
   },
-  session: { strategy: "jwt" },
+
+  session: {
+    strategy: "jwt",
+  },
+
   callbacks: {
     async jwt({ token, user }) {
-      if (user) token.id = user.id;
+      if (user) {
+        token.id = user.id;
+      }
+
       return token;
     },
+
     async session({ session, token }) {
       if (token?.id && session.user) {
         session.user.id = token.id as string;
       }
+
       return session;
     },
   },
 });
-
-export { handler as GET, handler as POST };
-export { handler as auth };  
